@@ -73,7 +73,7 @@ ORDER_RATE_PER_HOUR = "12"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "bss-production"
-database_id = "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID"
+database_id = "d303843a-881e-4a3e-97da-57a6cfae3218"
 migrations_dir = "migrations"
 [env.production.triggers]
 crons = ["*/15 * * * *"]
