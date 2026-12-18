@@ -1,0 +1,79 @@
+# BSS Stage F · Cloudflare Worker (API + static site) · D1 database. No R2 needed.
+# Without R2, payment receipt photos are kept in D1 (max 1 MB each) and product photos come from public/assets.
+# R2 is optional: add [[r2_buckets]] with binding RECEIPTS (private receipts) and/or MEDIA (admin photo upload) to use it.
+# The Worker applies the SQL files in /migrations by itself on first use (tracked in d1_migrations, same as wrangler).
+# The top-level config is the LOCAL DEVELOPMENT environment (wrangler dev uses a local D1 simulator, no account needed).
+# Staging and production are fully separate environments with their own database and buckets:
+#   npx wrangler deploy --env staging
+#   npx wrangler deploy --env production
+# Replace every REPLACE_WITH_... value after creating the resources (see docs/DEPLOY.md).
+
+name = "bss-store"   # must match the Worker name in the Cloudflare dashboard (Workers Builds checks it)
+main = "worker/src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = false
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/media/*"]
+
+[vars]
+ENVIRONMENT = "development"
+ORDER_RATE_PER_HOUR = "200"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bss-dev"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+# The Worker imports the migration files as text so it can set up its own database.
+[[rules]]
+type = "Text"
+globs = ["**/*.sql"]
+fallthrough = true
+
+# ---------------- STAGING (private preview, test data only) ----------------
+[env.staging]
+name = "bss-store-staging"
+workers_dev = true
+[env.staging.assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/media/*"]
+[env.staging.vars]
+ENVIRONMENT = "staging"
+ORDER_RATE_PER_HOUR = "30"
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "bss-staging"
+database_id = "REPLACE_WITH_STAGING_D1_DATABASE_ID"
+migrations_dir = "migrations"
+[env.staging.triggers]
+crons = ["*/15 * * * *"]
+
+# ---------------- PRODUCTION (real customers) ----------------
+[env.production]
+name = "bss-store"
+workers_dev = true   # gives https://bss-store.<your-subdomain>.workers.dev until a custom domain is added
+# routes = [{ pattern = "REPLACE_WITH_YOUR_DOMAIN", custom_domain = true }]
+[env.production.assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/media/*"]
+[env.production.vars]
+ENVIRONMENT = "production"
+ORDER_RATE_PER_HOUR = "12"
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "bss-production"
+database_id = "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID"
+migrations_dir = "migrations"
+[env.production.triggers]
+crons = ["*/15 * * * *"]

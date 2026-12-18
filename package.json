@@ -1,0 +1,22 @@
+{
+  "name": "bss-store",
+  "version": "2.0.0",
+  "private": true,
+  "description": "BSS — Best Selling Store. Cloudflare Workers + D1 production commerce (Stage F). R2 optional.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:staging": "wrangler d1 migrations apply DB --env staging --remote",
+    "db:migrate:production": "wrangler d1 migrations apply DB --env production --remote",
+    "deploy:staging": "wrangler deploy --env staging",
+    "deploy:production": "wrangler deploy --env production",
+    "check": "node --check public/app.js && node --check public/admin.js && node --check public/boot.js && node --check worker/src/index.js",
+    "test": "node --test tests/api.test.mjs",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0",
+    "jsdom": "^26.1.0"
+  }
+}

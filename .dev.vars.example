@@ -1,0 +1,7 @@
+# Copy to .dev.vars for LOCAL development only. Never commit .dev.vars or put real secrets in ZIP files.
+# In staging/production set these with:  npx wrangler secret put TOKEN_SECRET --env production
+TOKEN_SECRET=replace-with-64-random-characters-generated-locally-0000000000000
+SETUP_TOKEN=replace-with-another-long-random-value-used-once-for-owner-setup
+# Optional: receives {event, reference, total_mnt, status} JSON (no customer personal data)
+# NOTIFY_WEBHOOK_URL=
+# ALLOWED_ORIGINS=   (only if the frontend is hosted on a different origin)
