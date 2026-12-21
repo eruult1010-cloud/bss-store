@@ -235,9 +235,8 @@ let q = 1, pi = 0, photos = [];
 function detail(p) {
   const v = V(p);
   q = 1; pi = 0;
-  // Products with an original photo (-scene) show that photo instead of the cut-out packshot.
-  const scene = gallery(p).filter(i => /-scene\.webp$/.test(i.src));
-  photos = scene.length ? [...scene, ...gallery(p).filter(i => !scene.includes(i))] : [primary(p), ...gallery(p)];
+  // Product pages show the cut-out packshot on the light background; the original dark photos (-scene) are left out.
+  photos = [primary(p), ...gallery(p).filter(i => !/-scene\.webp$/.test(i.src))];
   const others = products().filter(x => x !== p);
   main.innerHTML = `<section class="wrap space detail">${btn('back', 'Буцах', 'under')}<div class="split"><div><button class="big" data-act="zoom" aria-label="Томруулж харах">${imgTag(photos[0], 'id="product"', '(max-width:760px) 90vw, 45vw')}${icon('zoom')}</button>
   <div class="thumbs">${photos.map((i, n) => btn('photo', `<img src="${h(i.small || i.src)}" alt="${h(i.alt)}">`, n === 0 ? 'chosen' : '', n, `aria-label="Зураг ${n + 1}"`)).join('')}</div></div>
