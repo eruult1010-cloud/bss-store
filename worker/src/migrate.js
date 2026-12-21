@@ -6,10 +6,12 @@ import m0002 from '../../migrations/0002_seed_catalog.sql';
 import m0003 from '../../migrations/0003_owner_settings.sql';
 import m0004 from '../../migrations/0004_receipts_in_d1.sql';
 import m0005 from '../../migrations/0005_price_list_2026_12.sql';
+import m0006 from '../../migrations/0006_coming_soon.sql';
 
 export const MIGRATIONS = [
   ['0001_init.sql', m0001], ['0002_seed_catalog.sql', m0002], ['0003_owner_settings.sql', m0003], ['0004_receipts_in_d1.sql', m0004],
   ['0005_price_list_2026_12.sql', m0005],
+  ['0006_coming_soon.sql', m0006],
 ];
 
 // Split a SQL file into statements: honours '...' strings ('' escapes), "..." identifiers, -- and /* */ comments.
