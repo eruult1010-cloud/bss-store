@@ -4,6 +4,11 @@ import { HttpError, int, str } from './util.js';
 export const AVAILABILITY_LABEL = { in_stock: 'Бэлэн байгаа', out_of_stock: 'Дууссан', preorder: 'Захиалгаар', unconfirmed: 'Үлдэгдэл лавлана уу', unavailable: 'Худалдаалахгүй' };
 
 export function availabilityOf(v, maxPerItem) {
+  const a = stockState(v, maxPerItem);
+  // Specs not yet confirmed against the real pack: show the stock state, but sell by phone only.
+  return v.spec_status === 'owner_confirmed' ? a : { ...a, max_qty: 0 };
+}
+function stockState(v, maxPerItem) {
   if (!v.active || v.product_status !== 'active' || v.availability_mode === 'unavailable') return { availability: 'unavailable', max_qty: 0 };
   if (v.availability_mode === 'preorder') return { availability: 'preorder', max_qty: maxPerItem };
   // Owner says it is in stock but has not entered the count: show it as available, sell by phone only.

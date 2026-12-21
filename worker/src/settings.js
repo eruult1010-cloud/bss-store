@@ -39,12 +39,16 @@ export async function launchChecklist(env, settings) {
     env.DB.prepare(`SELECT COUNT(*) AS n FROM admin_users u JOIN admin_roles r ON r.id = u.role_id WHERE r.code = 'owner' AND u.active = 1`).first(),
   ]);
   const vs = variants.results;
+  // A variant joins online sales only once its stock is counted (or it is a pre-order) and its specs are confirmed (see availabilityOf).
+  // Until then it is shown and sold by phone, and it does not close online ordering for the products that are ready.
+  const sellable = vs.filter(v => v.availability_mode !== 'stock' || v.confirmed === 1);
+  const pending = vs.filter(v => !sellable.includes(v) || v.spec_status !== 'owner_confirmed');
   const digits = String(s.bank.account_number || '').replace(/\D/g, '');
   const items = [
     { key: 'bank_name', label: 'Албан ёсны банкны нэр', ok: !looksDemo(s.bank.bank_name) && s.bank.bank_name.trim().length >= 2 },
     { key: 'account_number', label: 'Албан дансны дугаар', ok: digits.length >= 6 && !looksDemo(s.bank.account_number) },
     { key: 'account_holder', label: 'Данс эзэмшигчийн нэр', ok: !looksDemo(s.bank.account_holder) && s.bank.account_holder.trim().length >= 2 },
-    { key: 'stock', label: 'Бүх идэвхтэй барааны бодит үлдэгдэл баталгаажсан', ok: vs.length > 0 && vs.every(v => v.availability_mode !== 'stock' || v.confirmed === 1),
+    { key: 'stock', label: 'Онлайнаар зарах барааны бодит үлдэгдэл баталгаажсан', ok: sellable.length > 0,
       detail: vs.filter(v => v.availability_mode === 'stock' && v.confirmed !== 1).map(v => v.name).join(', ') },
     { key: 'delivery_fees', label: 'Хүргэлтийн бүс ба үнэ (эсвэл өөрөө авах)', ok: zones.n > 0 || !!s.pickup.enabled },
     { key: 'delivery_policy', label: 'Хүргэлт / өөрөө авах журам', ok: s.policies.delivery.trim().length >= 10 },
@@ -52,11 +56,13 @@ export async function launchChecklist(env, settings) {
     { key: 'contact', label: 'Албан ёсны холбоо барих утас баталгаажсан', ok: !!s.contact.confirmed && /^[5-9][0-9]{7}$/.test(s.contact.phone || '') },
     { key: 'privacy', label: 'Нууцлалын бодлого', ok: s.policies.privacy.trim().length >= 30 },
     { key: 'returns', label: 'Буцаалт ба цуцлалтын журам', ok: s.policies.returns.trim().length >= 30 },
-    { key: 'specs', label: 'Барааны үзүүлэлтийг бодит савлагаагаар баталсан', ok: vs.length > 0 && vs.every(v => v.spec_status === 'owner_confirmed'),
+    { key: 'specs', label: 'Онлайнаар зарах барааны үзүүлэлтийг бодит савлагаагаар баталсан', ok: sellable.some(v => v.spec_status === 'owner_confirmed'),
       detail: vs.filter(v => v.spec_status !== 'owner_confirmed').map(v => v.name).join(', ') },
     { key: 'reservation', label: 'Төлбөр хүлээх хугацаа (нөөц барих хугацаа) батлагдсан', ok: !!s.ordering.reservation_confirmed },
   ];
   const advisory = [
+    { key: 'phone_only', label: 'Зөвхөн утсаар зарагдаж буй бараа (онлайнаар зарахын тулд үлдэгдлийг оруулж, үзүүлэлтийг батална)', ok: pending.length === 0,
+      detail: [...new Set(pending.map(v => v.name))].join(', ') },
     { key: 'media', label: 'Зураг, видеоны арилжааны ашиглалтын эрх', ok: !!s.launch.media_rights_confirmed },
     { key: 'notifications', label: 'Имэйл/SMS мэдэгдэл (заавал биш, одоогоор зөвхөн админ самбарт)', ok: !!env.NOTIFY_WEBHOOK_URL },
   ];

@@ -105,7 +105,7 @@
   }
   function checklist(c) {
     return `<div class="paper"><h3>Онлайн захиалга нээхийн өмнө</h3>${c.items.map(i => `<div class="line row"><span>${i.ok ? '✓' : '○'} ${h(i.label)}${i.detail ? `<small>${h(i.detail)}</small>` : ''}</span><b class="${i.ok ? 'okc' : 'badc'}">${i.ok ? 'Бэлэн' : 'Дутуу'}</b></div>`).join('')}
-    <h3 class="gap">Нэмэлт</h3>${c.advisory.map(i => `<div class="line row"><span>${h(i.label)}</span><b class="${i.ok ? 'okc' : 'muted'}">${i.ok ? 'Тийм' : 'Үгүй'}</b></div>`).join('')}
+    <h3 class="gap">Нэмэлт</h3>${c.advisory.map(i => `<div class="line row"><span>${h(i.label)}${i.detail ? `<small>${h(i.detail)}</small>` : ''}</span><b class="${i.ok ? 'okc' : 'muted'}">${i.ok ? 'Тийм' : 'Үгүй'}</b></div>`).join('')}
     ${can('ordering.activate') ? (c.live ? `<form id="deactivate" class="stack gap"><p>Онлайн захиалга идэвхтэй байна.</p><button class="outline darkline" type="submit">Онлайн захиалгыг түр зогсоох</button></form>`
       : `<form id="activate" class="stack gap"><p class="muted">Бүх зүйл «Бэлэн» болсны дараа нууц үгээ оруулж, ИДЭВХЖҮҮЛЭХ гэж бичээд идэвхжүүлнэ. Банкны мэдээлэл өөрчлөгдвөл автоматаар зогсоно.</p>
       ${field('password', 'Нууц үг', '', 'required autocomplete="current-password"', 'password')}${field('confirm', 'ИДЭВХЖҮҮЛЭХ гэж бичнэ үү', '', 'required autocomplete="off"')}<p class="formerr ferr"></p>

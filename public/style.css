@@ -43,11 +43,20 @@ h1 span+span b{color:#2868fc;animation-delay:.085s}
 @keyframes lift{from{transform:translateY(102%)}to{transform:translateY(0)}}
 .copy p{font-size:clamp(17px,1.42vw,26px);margin:1.15vw 0 2.1vw;color:#e7e8ed}
 .lineup{position:absolute;width:min(44vw,880px);right:5%;bottom:18.5%;height:65%;pointer-events:none;transform:translateY(var(--y,0px))}
-.pack{position:absolute;bottom:0;display:block;filter:drop-shadow(0 18px 16px #000b) drop-shadow(0 0 22px #2a5cff2e) brightness(.94) contrast(1.06);animation:enter 1.3s var(--ease) backwards;pointer-events:auto}
-.intro .pack{animation-delay:.72s}
+.lgroup{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .7s var(--ease),visibility 0s .7s}
+.lgroup.on{opacity:1;visibility:visible;transition:opacity .7s var(--ease)}
+.pack{position:absolute;bottom:0;display:block;filter:drop-shadow(0 18px 16px #000b) drop-shadow(0 0 22px #2a5cff2e) brightness(.94) contrast(1.06);pointer-events:auto}
+.lgroup:not(.on) .pack{pointer-events:none}
+.lgroup.on .pack{animation:enter 1.3s var(--ease) backwards}
+.intro .lgroup.first .pack{animation-delay:.72s}
 @keyframes enter{from{opacity:0;transform:translateY(11%) scale(.96)}to{opacity:1;transform:none}}
 .pack:before{content:'';position:absolute;left:-10%;right:-10%;bottom:-5%;height:9%;background:radial-gradient(closest-side,#000e,#0000);border-radius:50%}
-.pack img{position:relative;width:100%;transition:transform .55s var(--ease)}
+.pack img{position:relative;width:100%;height:auto;aspect-ratio:4/5;object-fit:contain;object-position:50% 100%;transition:transform .55s var(--ease)}
+.ldots{position:absolute;bottom:calc(5% + 15px);right:calc(var(--pad) + 158px);display:flex;gap:7px;pointer-events:none}
+.ldots i{width:6px;height:6px;border-radius:50%;background:#ffffff55;transition:background .4s,transform .4s}.ldots i.on{background:#fff;transform:scale(1.25)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:-10px 0 30px}
+.chip{border:1px solid var(--edge);border-radius:99px;padding:8px 15px;font-size:14px;font-weight:700;color:var(--ink);background:white;transition:background .2s,color .2s,border-color .2s}
+.chip.on{background:var(--blue);border-color:var(--blue);color:white}
 .pack0{width:39%;left:29%;bottom:-2%;z-index:2}
 .pack1{width:43%;left:56%;bottom:2%}
 .pack2{width:28%;left:5%;z-index:3;bottom:-3%}

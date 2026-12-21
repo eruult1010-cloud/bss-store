@@ -107,15 +107,23 @@ function update() {
 }
 
 // ---------- home ----------
+function heroGroups() {
+  // The three original packs stay the first group; every other product follows, three per group, so the intro shows the whole range.
+  const all = products(), first = ['gold', 'tech', 'crea'].map(k => all.find(p => p.experience === k)).filter(Boolean);
+  const rest = all.filter(p => !first.includes(p)), list = first.concat(rest), out = [];
+  if (!list.length) return out;
+  for (let i = 0; i < list.length; i += 3) out.push([0, 1, 2].map(j => list[(i + j) % list.length]).filter((p, j, a) => a.indexOf(p) === j));
+  return out;
+}
 function hero() {
-  const hp = S().homepage || {};
-  const ps = ['gold', 'tech', 'crea'].map(k => products().find(p => p.experience === k)).filter(Boolean);
+  const hp = S().homepage || {}, groups = heroGroups();
   return `<section class="hero" aria-label="BSS"><picture><source media="(max-width:760px)" srcset="assets/portrait.webp"><img class="athlete" fetchpriority="high" src="assets/athlete.webp" alt=""></picture>
   <video muted playsinline loop preload="none" aria-hidden="true"></video>
   <div class="heroShade"></div><div class="wrap heroInner"><div class="copy"><div class="kicker">${stripes}${h(hp.kicker || 'BEST SELLING STORE')}</div>
   <h1><span><b>${h(hp.title || 'BUILT FOR THE')}</b></span><span><b>${h(hp.line || 'NEXT LEVEL.')}</b></span></h1>
   <p>${h(hp.subtitle || 'Өөрийнхөө дараагийн түвшинд хүр.')}</p><div class="ctas"><a class="primary" href="#collection">${icon('bag')}Бүтээгдэхүүн үзэх</a><a class="outline" href="#compare">Харьцуулах</a></div></div></div>
-  <div class="lineup">${ps.map((p, i) => `<a class="pack pack${['gold', 'tech', 'crea'].indexOf(p.experience)}" href="${SCENE[p.experience]}" aria-label="${h(p.name)}">${imgTag(primary(p), 'fetchpriority="high"', '(max-width:760px) 40vw, 18vw')}</a>`).join('')}</div>
+  <div class="lineup">${groups.map((g, n) => `<div class="lgroup${n ? '' : ' on first'}" ${n ? 'aria-hidden="true"' : ''}>${g.map((p, i) => `<a class="pack pack${i}" href="${SCENE[p.experience] || linkP(p)}" aria-label="${h(p.name)}" ${n ? 'tabindex="-1"' : ''}>${imgTag(primary(p), n ? 'loading="lazy"' : 'fetchpriority="high"', '(max-width:760px) 40vw, 18vw')}</a>`).join('')}</div>`).join('')}</div>
+  ${groups.length > 1 ? `<div class="ldots" aria-hidden="true">${groups.map((g, n) => `<i class="${n ? '' : 'on'}"></i>`).join('')}</div>` : ''}
   <div class="player">${ib('film', 'pause', 'Хөдөлгөөн түр зогсоох')}<div><i></i></div></div>
   ${hp.promo ? `<div class="promo">${h(hp.promo)}</div>` : ''}</section>`;
 }
@@ -123,7 +131,7 @@ function card(p) {
   const v = V(p), img = primary(p);
   const more = SCENE[p.experience] || linkP(p);
   return `<article class="card cardx ${h(p.experience || '')}"><div class="photo"><a href="${linkP(p)}" aria-label="${h(p.name)} дэлгэрэнгүй">${imgTag(img, 'loading="lazy"')}</a>${badge(v)}${ib('fav', 'heart', 'Хадгалах', p.slug)}</div>
-  <div class="info"><small>${h(p.brand)}</small><a href="${linkP(p)}"><h3>${h(p.name)}</h3></a><div class="sub">${h(v.size_label)} · ${h(v.flavor)}</div>
+  <div class="info"><small>${h(p.brand)}</small><a href="${linkP(p)}"><h3>${h(p.name)}</h3></a><div class="sub">${h(v.size_label)}${v.flavor ? ' · ' + h(v.flavor) : ''}</div>
   <div class="line"><strong class="price">${fmt(v.price_mnt)}</strong>${addBtn(p)}</div><a class="under" href="${more}">${SCENE[p.experience] ? 'Танилцуулга үзэх' : 'Дэлгэрэнгүй'} ${icon('arrow')}</a></div></article>`;
 }
 function orderingBanner() {
@@ -132,9 +140,17 @@ function orderingBanner() {
 }
 function collection() {
   const ps = products().filter(p => p.featured).concat(products().filter(p => !p.featured));
+  const cats = [...new Set(products().map(p => p.category).filter(Boolean))];
+  const chips = cats.length > 1 ? `<div class="chips" role="group" aria-label="Ангилал">${btn('cat', 'Бүгд', 'chip on', '', 'aria-pressed="true"')}${cats.map(c => btn('cat', h(c), 'chip', c, 'aria-pressed="false"')).join('')}</div>` : '';
   return `<section class="wrap space" id="collection">${heading('BSS цуглуулга', `<span class="count">${ps.length} бүтээгдэхүүн</span>`)}
-  <p class="lead">Бид олон бараа биш, баталгаатай цөөн сонголтыг санал болгоно. Бүтээгдэхүүн тус бүрийг доор дэлгэрэнгүй танилцуулав.</p>
-  <div class="grid featured">${ps.map(card).join('') || empty('Бүтээгдэхүүн удахгүй нэмэгдэнэ.')}</div></section>`;
+  <p class="lead">Уураг, жин нэмэгч, эрч хүч, сэргээлт, эрүүл мэнд, бэлтгэлийн хэрэгсэл. Бүтээгдэхүүн бүрийн үнэ, хэмжээ, амтыг ил тод харуулна.</p>
+  ${chips}<div class="grid featured">${ps.map(p => card(p).replace('<article ', `<article data-cat="${h(p.category)}" `)).join('') || empty('Бүтээгдэхүүн удахгүй нэмэгдэнэ.')}</div></section>`;
+}
+function filterCat(c) {
+  $$('#collection .chip').forEach(b => { const on = b.dataset.id === c; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  let n = 0;
+  $$('#collection .grid > article').forEach(a => { const show = !c || a.dataset.cat === c; a.hidden = !show; if (show) n++; });
+  const cnt = $('#collection .count'); if (cnt) cnt.textContent = n + ' бүтээгдэхүүн';
 }
 const statCell = (n, l) => `<div><b>${n}</b><span>${l}</span></div>`;
 const maskLine = (t, cls = '') => `<span class="mask ${cls}"><span>${t}</span></span>`;
@@ -173,7 +189,7 @@ function creaScene(p) {
 }
 function facts(p) {
   const v = V(p);
-  return { 'Брэнд': h(p.brand), 'Үнэ': `<strong class="price">${fmt(v.price_mnt)}</strong>`, 'Савлагаа': h(v.size_label), 'Амт': h(v.flavor),
+  return { 'Брэнд': h(p.brand), 'Үнэ': `<strong class="price">${fmt(v.price_mnt)}</strong>`, 'Савлагаа': h(v.size_label), 'Амт': h(v.flavor) || '—',
     'Порц': v.servings || '—', 'Уураг / порц': v.protein_g ? v.protein_g + ' г' : '—',
     'Нэг порцын үнэ': perServ(v), 'Төрөл': h(p.category), 'Үлдэгдэл': badge(v), '': addBtn(p, true) };
 }
@@ -192,7 +208,7 @@ function learn() {
   ${fold('Whey protein гэж юу вэ?', 'Сүүний уургийн нэг төрөл. Бяслаг хийхэд ялгардаг шар сүүг шүүж, хатаан нунтагладаг. Сүүний харшилтай бол шошго дээрх харшил үүсгэгчийг шалгаарай.', true)}
   ${fold('Креатин гэж юу вэ?', 'Креатин нь бие махбодод, ялангуяа булчинд байдаг нэгдэл бөгөөд булчингийн энергийн солилцоонд оролцдог. Креатин моногидрат нь нэмэлт бүтээгдэхүүний нэг хэлбэр юм.')}
   ${fold('Шошгыг хэрхэн унших вэ?', 'Serving size нь нэг порцын хэмжээ, servings per container нь нийт порцын тоо. Нэг порцод ногдох уургийн хэмжээг 100 граммд ногдох хэмжээтэй андуурч болохгүй. Найрлага, харшил үүсгэгч, зааврыг савлагаанаас шалгаарай.')}
-  ${fold('Нэг порцын үнийг яаж тооцох вэ?', 'Савлагааны үнийг нийт порцын тоонд хуваана. Жишээ нь 399,000 ₮ ÷ 80 = 4,987.50 ₮. Өөр хэмжээтэй порцыг харьцуулахдаа нэг порцын жин, уургийн хэмжээг давхар хараарай.')}
+  ${fold('Нэг порцын үнийг яаж тооцох вэ?', 'Савлагааны үнийг нийт порцын тоонд хуваана. Жишээ нь 699,000 ₮ ÷ 74 ≈ 9,446 ₮. Өөр хэмжээтэй порцыг харьцуулахдаа нэг порцын жин, уургийн хэмжээг давхар хараарай.')}
   </div></div></section>`;
 }
 function about() {
@@ -224,7 +240,7 @@ function detail(p) {
   main.innerHTML = `<section class="wrap space detail">${btn('back', 'Буцах', 'under')}<div class="split"><div><button class="big" data-act="zoom" aria-label="Томруулж харах">${imgTag(photos[0], 'id="product"', '(max-width:760px) 90vw, 45vw')}${icon('zoom')}</button>
   <div class="thumbs">${photos.map((i, n) => btn('photo', `<img src="${h(i.small || i.src)}" alt="${h(i.alt)}">`, n === 0 ? 'chosen' : '', n, `aria-label="Зураг ${n + 1}"`)).join('')}</div></div>
   <div><div class="line"><small>${h(p.brand)} · ${h(p.category)}</small>${ib('fav', 'heart', 'Хадгалах', p.slug)}</div><h2>${h(p.name)}</h2><strong class="price">${fmt(v.price_mnt)}</strong> ${badge(v)}
-  <p>${h(p.description)}</p>${row('Хэмжээ', h(v.size_label))}${row('Амт', h(v.flavor))}${v.servings ? row('Порц', v.servings) : ''}${v.protein_g ? row('Уураг / порц', v.protein_g + ' г') : ''}${v.servings ? row('Нэг порцын үнэ', perServ(v)) : ''}
+  <p>${h(p.description)}</p>${row('Хэмжээ', h(v.size_label))}${v.flavor ? row('Амт', h(v.flavor)) : ''}${v.servings ? row('Порц', v.servings) : ''}${v.protein_g ? row('Уураг / порц', v.protein_g + ' г') : ''}${v.servings ? row('Нэг порцын үнэ', perServ(v)) : ''}
   ${p.spec_note ? `<p class="notice small">${h(p.spec_note)}</p>` : ''}
   ${canBuy(v) ? `<div class="line controls"><div id="quantity">${qtyCtl(1, '')}</div><small>${v.max_qty <= 3 ? 'Үлдсэн цөөн' : ''}</small></div>` : ''}
   <div class="purchase">${addBtn(p, true)}${canBuy(v) ? btn('buy', 'Шууд захиалах', 'primary dark', v.sku) : ''}</div>
@@ -645,7 +661,21 @@ function film(stop) {
   if (!v.src) { v.src = innerWidth <= 760 ? 'assets/training-m.mp4' : 'assets/training.mp4'; v.muted = true; }
   v.play().catch(() => v.classList.remove('playing'));
 }
-let scenes = [];
+let scenes = [], rot = 0, rotTimer = 0;
+function showGroup(n) {
+  const gs = $$('.lineup .lgroup');
+  if (!gs.length) return;
+  gs[0].classList.remove('first');
+  gs.forEach((g, i) => { const on = i === n; g.classList.toggle('on', on); if (on) g.removeAttribute('aria-hidden'); else g.setAttribute('aria-hidden', 'true');
+    $$('a', g).forEach(a => on ? a.removeAttribute('tabindex') : a.setAttribute('tabindex', '-1')); });
+  $$('.ldots i').forEach((d, i) => d.classList.toggle('on', i === n));
+}
+// The intro lineup shows three products at a time and moves on to the next three every few seconds (not when motion is paused or reduced).
+function rotateLineup() {
+  const gs = $$('.lineup .lgroup'), hero = $('.hero');
+  if (gs.length < 2 || !hero || paused || motion.matches || document.hidden || hero.getBoundingClientRect().bottom < 0) return;
+  rot = (rot + 1) % gs.length; showGroup(rot);
+}
 function startMotion() {
   const v = $('.hero video');
   if (v) {
@@ -654,6 +684,8 @@ function startMotion() {
     v.ontimeupdate = () => { if (v.duration) $('.player i')?.style.setProperty('width', (v.currentTime / v.duration * 100) + '%'); };
     film(paused || motion.matches);
   }
+  clearInterval(rotTimer); rot = 0;
+  if ($$('.lineup .lgroup').length > 1) rotTimer = setInterval(rotateLineup, 4500);
   scenes = $$('[data-pin],[data-scene]');
   if ('IntersectionObserver' in window) {
     observer = new IntersectionObserver(entries => { for (const en of entries) if (en.isIntersecting) { en.target.classList.add('visible'); observer.unobserve(en.target); } }, { threshold: .18 });
@@ -760,6 +792,7 @@ document.addEventListener('click', async e => {
     case 'favorites': favorites(); break;
     case 'fav': { const i = fav.indexOf(id); if (i < 0) fav.push(id); else fav.splice(i, 1); write('fav', fav); update(); if (dialog.open && dialog.matches('.favorites')) favorites(); else toast(i < 0 ? 'Хадгаллаа' : 'Хаслаа'); break; }
     case 'film': film(!paused); break;
+    case 'cat': filterCat(id); break;
     case 'add': case 'buy': {
       const n = el.closest('.purchase') ? q : 1;
       if (setQty(id, (cart[id] || 0) + n)) {
