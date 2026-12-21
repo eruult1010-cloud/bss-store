@@ -168,7 +168,7 @@ th:first-child{background:var(--paper);position:sticky;left:0;min-width:94px}th 
  h1{font-size:min(12.65vw,83px);margin:4vw 0 0;text-shadow:0 3px 10px #0004}
  .copy p{font-size:clamp(14px,3.7vw,20px);margin:12px 0;max-width:70%;line-height:1.45;color:white;text-shadow:0 1px 5px #000}
  .lineup{width:min(86%,500px);right:50%;translate:50% 0;bottom:26%;height:42%}.pack0{width:42%;left:27%}.pack2{width:29%;left:1%}.pack1{width:46%;left:54%}
- .player{bottom:auto;top:4.7%;right:5vw}.player div{display:none}.player button{width:34px;height:34px;background:#0006}
+ .ldots{right:50%;translate:50% 0;bottom:calc(26% - 24px)}.player{bottom:auto;top:4.7%;right:5vw}.player div{display:none}.player button{width:34px;height:34px;background:#0006}
  .ctas{position:absolute;bottom:4.5%;left:0;width:100%;flex-direction:column;gap:5px}.ctas a{width:100%;min-height:50px;font-size:16px}.ctas .outline{background:none;border:none;min-height:42px;backdrop-filter:none;font-size:15px}
  .space{padding-block:40px}.heading{margin-bottom:22px;gap:8px}.heading h2{font-size:clamp(22px,5.3vw,34px);gap:10px;letter-spacing:-.045em}.heading .stripes{width:16px;margin-left:2px}.heading .under{font-size:13px;flex:none}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px}
