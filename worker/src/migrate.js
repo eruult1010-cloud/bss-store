@@ -8,12 +8,14 @@ import m0004 from '../../migrations/0004_receipts_in_d1.sql';
 import m0005 from '../../migrations/0005_price_list_2026_12.sql';
 import m0006 from '../../migrations/0006_coming_soon.sql';
 import m0007 from '../../migrations/0007_belts_in_stock.sql';
+import m0008 from '../../migrations/0008_belts_online.sql';
 
 export const MIGRATIONS = [
   ['0001_init.sql', m0001], ['0002_seed_catalog.sql', m0002], ['0003_owner_settings.sql', m0003], ['0004_receipts_in_d1.sql', m0004],
   ['0005_price_list_2026_12.sql', m0005],
   ['0006_coming_soon.sql', m0006],
   ['0007_belts_in_stock.sql', m0007],
+  ['0008_belts_online.sql', m0008],
 ];
 
 // Split a SQL file into statements: honours '...' strings ('' escapes), "..." identifiers, -- and /* */ comments.
