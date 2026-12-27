@@ -13,7 +13,8 @@
     "deploy:production": "wrangler deploy --env production",
     "check": "node --check public/app.js && node --check public/admin.js && node --check public/boot.js && node --check worker/src/index.js",
     "test": "node --test tests/api.test.mjs",
-    "test:e2e": "node tests/e2e.mjs"
+    "test:e2e": "node tests/e2e.mjs",
+    "test:admin": "node tests/admin-audit.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0",

@@ -102,6 +102,7 @@
     <div class="split"><div><h3>Сүүлийн захиалга</h3>${d.recent.length ? d.recent.map(orderRow).join('') : '<p class="muted">Захиалга алга. Шинэ мэдээллийн сан хоосон эхэлнэ.</p>'}
     <h3 class="gap">Үлдэгдэл</h3>${invTable(d.inventory, false)}</div>
     <div>${checklist(c)}</div></div>`);
+    bindChecklist(() => dashboard());
   }
   function checklist(c) {
     return `<div class="paper"><h3>Онлайн захиалга нээхийн өмнө</h3>${c.items.map(i => `<div class="line row"><span>${i.ok ? '✓' : '○'} ${h(i.label)}${i.detail ? `<small>${h(i.detail)}</small>` : ''}</span><b class="${i.ok ? 'okc' : 'badc'}">${i.ok ? 'Бэлэн' : 'Дутуу'}</b></div>`).join('')}
@@ -149,7 +150,7 @@
       <div class="paper"><h3>Хэрэглэгч</h3>${row('Нэр', h(o.customer_name))}${row('Утас', `<a href="tel:${h(o.phone)}">${h(o.phone)}</a>`)}${o.email ? row('Имэйл', h(o.email)) : ''}
       ${o.delivery_method === 'pickup' ? row('Хэлбэр', 'Өөрөө авах') : row('Хаяг', h([o.delivery_zone_name, o.city, o.district, o.khoroo, o.address].filter(Boolean).join(', ')))}
       ${o.customer_note ? row('Тайлбар', h(o.customer_note)) : ''}${row('Үүссэн', when(o.created_at))}${o.reservation_expires_at && o.stock_state === 'reserved' ? row('Нөөц дуусах', when(o.reservation_expires_at)) : ''}${row('Нөөцийн төлөв', h(o.stock_state))}</div>
-      <div class="paper"><h3>Бараа</h3>${items.map(i => row(`${h(i.product_name)}<small>${h(i.sku)} · ${h(i.size_label)} · ${h(i.flavor)} · ${i.quantity} × ${fmt(i.unit_price_mnt)}</small>`, fmt(i.line_total_mnt))).join('')}
+      <div class="paper"><h3>Бараа</h3>${items.map(i => row(`${h(i.product_name)}<small>${h([i.sku, i.size_label, i.flavor, i.quantity + ' × ' + fmt(i.unit_price_mnt)].filter(Boolean).join(' · '))}</small>`, fmt(i.line_total_mnt))).join('')}
       ${row('Барааны дүн', fmt(o.subtotal_mnt))}${row('Хүргэлт', fmt(o.delivery_fee_mnt))}${row('<b>Нийт</b>', fmt(o.total_mnt))}
       <small>Захиалга үүсэх үеийн данс: ${h(bank.bank_name || '—')} · ****${h(String(bank.account_number || '').slice(-4))}</small></div>
       <div class="paper"><h3>Түүх</h3>${history.map(x => row(`${h(x.label)}<small>${h(x.note || '')}${x.admin_name ? ' · ' + h(x.admin_name) : x.actor_type === 'customer' ? ' · хэрэглэгч' : x.actor_type === 'system' ? ' · систем' : ''}</small>`, when(x.created_at))).join('')}</div>
@@ -272,7 +273,7 @@
       if (changed.length && !confirm(changed.map(v => `${v.sku}: ${fmt(v.price_mnt)} → ${fmt(d[`v${v.id}_price_mnt`])}`).join('\n') + '\n\nҮнийг өөрчлөх үү?')) return null;
       const r = await api('products/' + id, { method: 'PATCH', body }); if (r.ok) { note('Хадгаллаа.'); reload(); } return r;
     }); });
-    $('#imgup').addEventListener('submit', e => { e.preventDefault(); const f = e.target; submitForm(f, async () => {
+    $('#imgup')?.addEventListener('submit', e => { e.preventDefault(); const f = e.target; submitForm(f, async () => {
       const fd = new FormData(f); const r = await api(`products/${id}/images`, { method: 'POST', form: fd }); if (r.ok) { note('Зураг нэмэгдлээ.'); reload(); } return r; }); });
     $('#addv').addEventListener('submit', e => { e.preventDefault(); submitForm(e.target, async d => {
       const r = await api(`products/${id}/variants`, { method: 'POST', body: { sku: d.sku, size_label: d.size_label, flavor: d.flavor, price_mnt: Number(d.price_mnt), servings: d.servings ? Number(d.servings) : null } });
@@ -341,7 +342,7 @@
       <p class="formerr ferr span"></p><button class="primary" type="submit">Хадгалах</button></form>`;
     $('#se').addEventListener('submit', e => { e.preventDefault(); submitForm(e.target, async f => {
       const body = { active: !!f.active, can_verify_payments: !!f.can_verify_payments, role: f.role, owner_password: f.owner_password };
-      if (f.elements.password) body.password = f.elements.password;
+      if (f.password) body.password = f.password;
       const r = await api('staff/' + d.id, { method: 'PATCH', body }); if (r.ok) { note('Хадгаллаа.'); staff(); } return r; }); });
   }
   async function audit() {
@@ -371,8 +372,11 @@
     if (a === 'staff' && can('staff.manage')) return staff();
     if (a === 'audit' && can('audit.view')) return audit();
     if (a === 'account') return account();
-    await dashboard(); bindChecklist(() => dashboard());
+    await dashboard();
   }
+  // Every admin form is sent by script. Never let the browser submit one by itself: that would reload the page
+  // and could put typed values (passwords too) into the address bar.
+  main.addEventListener('submit', e => { if (document.body.classList.contains('admin')) e.preventDefault(); }, true);
   main.addEventListener('click', async e => {
     if (!document.body.classList.contains('admin')) return;
     const el = e.target.closest('[data-a]'); if (!el) return;

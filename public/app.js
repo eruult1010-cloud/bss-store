@@ -66,6 +66,8 @@ const row = (a, b) => `<div class="line row"><span>${a}</span><b>${b}</b></div>`
 const empty = (t, a = '') => `<div class="empty">${t}${a}</div>`;
 const telLink = (label = 'Утсаар лавлах', cls = 'outline lightline') => `<a class="${cls}" href="tel:${h(phone())}">${icon('phone')}${label}</a>`;
 const soonNote = () => (S().homepage?.soldout_note || '').trim();
+/* joins the non-empty parts with a middle dot, so a variant without a flavour doesn't print "M · · 1 ш" */
+const dots = (...a) => a.filter(x => x !== '' && x != null).join(' · ');
 const badge = v => `<span class="avail ${h(v.availability)}">${h(v.availability === 'out_of_stock' && soonNote() ? soonNote() : v.availability_label)}</span>`;
 const specFlag = () => '';
 const perServ = v => v.servings ? '≈ ' + fmt(Math.round(v.price_mnt / v.servings)) : '—';
@@ -368,7 +370,7 @@ async function refreshQuote() {
 function showQuote(qd, changedMsg = '') {
   quoteState = qd;
   const prev = Object.fromEntries(lines().map(x => [x.v.sku, x.v.price_mnt]));
-  $('#qlines').innerHTML = qd.lines.map(l => `<div class="tiny"><div><b>${h(l.name)}</b><small>${h(l.size_label)} · ${h(l.flavor)} · ${l.qty} ш × ${fmt(l.unit_price_mnt)}</small></div><b>${fmt(l.line_total_mnt)}</b></div>`).join('');
+  $('#qlines').innerHTML = qd.lines.map(l => `<div class="tiny"><div><b>${h(l.name)}</b><small>${h(dots(l.size_label, l.flavor, l.qty + ' ш × ' + fmt(l.unit_price_mnt)))}</small></div><b>${fmt(l.line_total_mnt)}</b></div>`).join('');
   $('#qsum').innerHTML = row('Барааны дүн', fmt(qd.subtotal_mnt)) + row(qd.method === 'pickup' ? 'Өөрөө авах' : 'Хүргэлт', qd.delivery_fee_mnt ? fmt(qd.delivery_fee_mnt) : 'Үнэгүй') + `<div class="line row total"><span>Нийт төлөх</span><b>${fmt(qd.total_mnt)}</b></div>`;
   const issues = (qd.issues || []).map(i => i.code === 'insufficient' ? `${h(i.name)}: үлдэгдэл ${i.available} ширхэг` : i.code === 'zone_required' ? 'Хүргэлтийн бүсээ сонгоно уу' : i.code === 'pickup_disabled' ? 'Өөрөө авах боломжгүй' : `${h(i.name || i.sku)}: захиалах боломжгүй`);
   const priceDiff = qd.lines.some(l => prev[l.sku] !== undefined && prev[l.sku] !== l.unit_price_mnt);
@@ -469,7 +471,7 @@ async function netlifyOrder(p) {
   const order = { ref: st.ref, at: new Date().toISOString(), total: q.total_mnt, subtotal: q.subtotal_mnt, fee: q.delivery_fee_mnt, zone: q.zone, method: q.method,
     items: q.lines.map(l => ({ name: l.name, size_label: l.size_label, flavor: l.flavor, qty: l.qty, unit: l.unit_price_mnt, total: l.line_total_mnt })), phone: c.phone, name: c.name, delivered: null };
   const f = new URLSearchParams({ 'form-name': 'bss-order', 'bot-field': '', order_ref: st.ref, subject: `BSS захиалга ${st.ref} · ${fmt(q.total_mnt)} · ${c.phone}`, total_mnt: String(q.total_mnt),
-    items: order.items.map(i => `${i.name} · ${i.size_label} · ${i.flavor} — ${i.qty} ш × ${i.unit} ₮ = ${i.total} ₮`).join('\n'),
+    items: order.items.map(i => `${dots(i.name, i.size_label, i.flavor)} — ${i.qty} ш × ${i.unit} ₮ = ${i.total} ₮`).join('\n'),
     subtotal_mnt: String(q.subtotal_mnt), delivery: q.method === 'pickup' ? 'Өөрөө авах' : `${q.zone} — ${q.delivery_fee_mnt} ₮`,
     name: c.name, phone: c.phone, email: c.email, city: c.city, district: c.district, khoroo: c.khoroo, address: c.address, note: c.note });
   // The order screen never waits on the form service: the customer always gets the code and bank details.
@@ -518,7 +520,7 @@ function donePage(ref) {
   <p class="notice">Гүйлгээний утгад захиалгын дугаараа (${h(o.ref)}) бичнэ үү.</p>
   <p class="muted">Төлбөр орж ирснийг манай ажилтан гараар шалгаад таны ${h(o.phone)} дугаар руу залгаж хүргэлтийг тохирно. Асуулт байвал ${h(phone())}.</p>
   ${window.BSS_NETLIFY_DRYRUN === true ? '<p class="muted">Энэ хуудас зөвхөн харагдацыг харуулна, захиалга илгээгдээгүй.</p>' : ''}</div>
-  <div class="paper"><h3>Бараа</h3>${o.items.map(i => row(`${h(i.name)}<small>${h(i.size_label)} · ${h(i.flavor)} · ${i.qty} ш</small>`, fmt(i.total))).join('')}
+  <div class="paper"><h3>Бараа</h3>${o.items.map(i => row(`${h(i.name)}<small>${h(dots(i.size_label, i.flavor, i.qty + ' ш'))}</small>`, fmt(i.total))).join('')}
   ${row('Барааны дүн', fmt(o.subtotal))}${row(o.method === 'pickup' ? 'Өөрөө авах' : 'Хүргэлт' + (o.zone ? ' · ' + h(o.zone) : ''), o.fee ? fmt(o.fee) : 'Үнэгүй')}<div class="line row total"><span>Нийт</span><b>${fmt(o.total)}</b></div></div>
   <div class="line wrapline"><a class="under" href="#collection">Дэлгүүрт буцах</a></div></section>`;
 }
@@ -558,7 +560,7 @@ async function trackPage(ref, token) {
   ${o.can_submit_payment ? paymentForm(o) : ''}
   ${o.submissions.length ? `<div class="paper"><h3>Илгээсэн төлбөрийн мэдэгдэл</h3>${o.submissions.map(s => row(when(s.created_at) + (s.receipts ? ' · баримттай' : ''), { submitted: 'Шалгаж буй', confirmed: 'Баталгаажсан', rejected: 'Баталгаажаагүй' }[s.status] || h(s.status))).join('')}</div>` : ''}
   <div class="paper"><h3>Явц</h3>${stepper}</div>
-  <div class="paper"><h3>Бараа</h3>${o.items.map(i => row(`${h(i.product_name)}<small>${h(i.size_label)} · ${h(i.flavor)} · ${i.quantity} ш</small>`, fmt(i.line_total_mnt))).join('')}
+  <div class="paper"><h3>Бараа</h3>${o.items.map(i => row(`${h(i.product_name)}<small>${h(dots(i.size_label, i.flavor, i.quantity + ' ш'))}</small>`, fmt(i.line_total_mnt))).join('')}
   ${row('Барааны дүн', fmt(o.subtotal_mnt))}${row(o.delivery.method === 'pickup' ? 'Өөрөө авах' : 'Хүргэлт', o.delivery_fee_mnt ? fmt(o.delivery_fee_mnt) : 'Үнэгүй')}<div class="line row total"><span>Нийт</span><b>${fmt(o.total_mnt)}</b></div></div>
   <div class="paper"><h3>Хүлээн авагч</h3>${row('Нэр', h(o.customer.name))}${row('Утас', h(o.customer.phone))}
   ${o.delivery.method === 'pickup' ? row('Хэлбэр', 'Дэлгүүрээс өөрөө авах') : row('Хаяг', h([o.delivery.zone, o.delivery.city, o.delivery.district, o.delivery.khoroo, o.delivery.address].filter(Boolean).join(', ')))}</div>
